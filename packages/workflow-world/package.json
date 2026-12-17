@@ -1,8 +1,17 @@
 {
   "name": "@hardeynuga/workflow-world",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "type": "module",
   "description": "Cloudflare Durable Objects Workflow World for Vercel eve",
+  "homepage": "https://github.com/shoileazeez/openeve-cloudflare/tree/master/packages/workflow-world#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shoileazeez/openeve-cloudflare.git",
+    "directory": "packages/workflow-world"
+  },
+  "bugs": {
+    "url": "https://github.com/shoileazeez/openeve-cloudflare/issues"
+  },
   "files": [
     "dist/**",
     "drizzle/**",

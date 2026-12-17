@@ -1,60 +1,80 @@
 # OpenEve Cloudflare
 
-An OpenNext-style host adapter that builds Eve projects for Cloudflare Workers. Eve remains the agent framework; this package supplies the Cloudflare build output, Worker entrypoint, Workflow World, CLI, and deployment guide.
+Build and run [Vercel Eve](https://github.com/vercel/eve) agents on Cloudflare Workers. OpenEve Cloudflare is a host adapter: Eve remains responsible for agent authoring, while this package produces a Worker build, connects Eve's workflow runtime to the Cloudflare Workflow World, and supplies commands for local development and deployment.
 
-## What the adapter configures
+The adapter is published as [`openeve-cloudflare`](https://www.npmjs.com/package/openeve-cloudflare). Its lower-level Workflow World SDK is published separately as [`@hardeynuga/workflow-world`](https://www.npmjs.com/package/@hardeynuga/workflow-world).
 
-- Eve sessions, streaming, and durable workflows on SQLite-backed Durable Objects, R2, and a Worker service entrypoint.
-- Eve static Cron handlers through Cloudflare's `scheduled()` event.
-- An optional Durable Object dynamic schedule provider. When the CLI detects `defineDynamicSchedules()` under `agent/schedules/`, it offers Cloudflare Durable Objects and Cron and generates a temporary one-minute Eve dispatcher during the build. Pass `--dynamic-schedules=cloudflare` to select it non-interactively, or `--dynamic-schedules=custom` to keep explicit project providers.
-- Optional sandbox backends: none, Cloudflare Containers, SandScale, and Vercel Sandbox. Container bindings are generated only for the Cloudflare Container choice.
-- PostgreSQL projects choose between a new project-owned Hyperdrive config and a direct connection URL secret. Hyperdrive is recommended for shared connection pooling; direct Worker TCP connections are supported. Existing project bindings and app services otherwise remain project-owned. The adapter does not replace D1, Redis, model providers, or other storage choices.
-- Local Wrangler startup, health checks, manual scheduled-event triggering, ACP prompt checks, and Worker deployment.
+## Quick start
 
-See [runtime compatibility](./docs/compatibility.md) for the Vercel-to-Cloudflare feature map and its current boundaries.
+Requirements: Node.js 24 or newer, pnpm, and an Eve project. A Cloudflare account is needed to deploy; local Wrangler development can run before deployment. See the [full setup guide](docs/setup.md) for Windows, environment variables, account login, and troubleshooting.
 
-## Build and run an Eve project
-
-Use the package from the Eve project's root:
+Create a new Eve project using Eve's scaffolder, then add the adapter:
 
 ```sh
+pnpm dlx eve@latest init my-agent --non-interactive
+cd my-agent
 pnpm add -D openeve-cloudflare
+```
+
+Put the model and integration credentials used by the agent in `.env.local`:
+
+```dotenv
+AI_GATEWAY_API_KEY=replace-with-your-key
+```
+
+Build and start the Cloudflare output locally:
+
+```sh
 pnpm exec openeve doctor
 pnpm exec openeve build --sandbox=none
-pnpm exec openeve start --schedule-delay=5
+pnpm exec openeve start
 ```
 
-The build loads values from the project's `.env` and `.env.local`, identifies environment names referenced by Eve files, and asks for missing values in an interactive terminal. PostgreSQL projects choose `--postgres=hyperdrive` or `--postgres=direct`; Hyperdrive mode creates a dedicated config. Local `start` passes referenced values to Wrangler. `openeve deploy` prompts to use `.env.local`, another secrets file, or hidden one-by-one entry, then uploads source-referenced names with the Worker deployment. Pass `--secrets-file=<path>` for non-interactive deployment; add `--include-secrets=NAME,...` to upload an explicitly requested value that Eve source does not reference.
+`--sandbox=none` is appropriate for agents that do not use sandbox tools. The build is interactive by default and can ask about sandbox, schedule, PostgreSQL, and Worker-name choices. See [setup](docs/setup.md) for the options and complete deployment flow.
 
-Wrangler prints the Worker URL after the server is ready. The optional `--schedule-delay=5` fires the first project Cron five minutes after that. Trigger a Cron immediately from another terminal with `openeve schedule-test --cron="* * * * *"`; pass a specific expression to exercise that Eve schedule.
-
-Run a real session after the Worker has started:
+In another terminal, check that the Worker can accept a prompt and return an Eve response:
 
 ```sh
-pnpm exec openeve prompt-check --url http://127.0.0.1:8787 --prompt "Say hello and confirm you are running on Cloudflare."
+pnpm exec openeve prompt-check --url http://127.0.0.1:8787 \
+  --prompt "Say hello and confirm you are running locally."
 ```
 
-Deploy the built output with the Worker secrets and resources already configured:
+## What it configures
 
-```sh
-pnpm exec openeve deploy
+- An Eve Worker entrypoint and a Cloudflare Workflow World backed by SQLite Durable Objects and R2.
+- Workflow queues, streaming, durable run state, and a recovery Cron.
+- Eve's authored static schedules through Cloudflare Cron. Dynamic schedule collections can opt in to the adapter's Durable Object provider and Cron dispatcher.
+- Optional sandbox backends: none, Cloudflare Containers, SandScale, or Vercel Sandbox. The build only adds Cloudflare Container resources when that backend is selected.
+- Optional PostgreSQL integration: a project-owned Hyperdrive configuration or a direct connection URL secret. Existing D1, Redis, queues, app services, and other user-owned resources remain the project's choice.
+- Persistent Worker invocation logs and traces in the generated Wrangler configuration.
+- Local Wrangler start, scheduled-event checks, prompt checks, and Worker deployment.
+
+The adapter does not edit `agent/agent.ts` or replace Eve's framework code. It also does not silently add sandbox resources, application databases, queues, or schedule bindings that the Eve project did not request.
+
+## Docs
+
+- [Setup and deployment guide](docs/setup.md)
+- [Contributor guide](CONTRIBUTING.md)
+- [Runtime compatibility](docs/compatibility.md)
+- [Architecture](docs/architecture.md)
+- [Workflow World SDK](packages/workflow-world/README.md)
+
+## CLI commands
+
+```text
+openeve doctor [eve-project-path]
+openeve build [eve-project-path] [--sandbox=none|cloudflare|sandscale|vercel]
+                 [--dynamic-schedules=cloudflare|custom]
+                 [--postgres=hyperdrive|direct]
+openeve start [eve-project-path] [--port <port>] [--schedule-delay <minutes>]
+openeve schedule-test [eve-project-path] [--cron <expression>] [--port <port>]
+openeve deploy [eve-project-path] [--secrets-file <path>]
+                 [--secrets=env|prompt|skip] [--include-secrets <NAME,...>] [--dry-run]
+openeve prompt-check [eve-project-path] [--url <worker-url>] [--prompt <text>]
 ```
 
-The CLI does not create Cloudflare accounts or application databases. Hyperdrive mode creates a dedicated config for the selected project database; `openeve deploy` uploads selected secrets with the Worker build. The generated Wrangler config lists other adapter resources.
-
-## New project example
-
-[`examples/hade-growth-agent`](./examples/hade-growth-agent) researches public business growth opportunities for Hade Agency in Ethiopia. It demonstrates AI Gateway, Eve web search, Tavily MCP, PostgreSQL through Hyperdrive, Slack reporting, weekday and Saturday Cron, and opt-in dynamic schedules. It selects no sandbox because it does not use sandbox tools.
-
-The project-owned Hyperdrive ID is stored in `.openeve-cloudflare.json`; the local connection URL remains in ignored `.env.local`.
+Run `pnpm exec openeve help` for the installed CLI's options. Environment values are read from the Eve project's `.env` and `.env.local`; do not commit real secrets.
 
 ## Package development
 
-The CLI package depends on the separately published Workflow World package. Build and package them with pnpm:
-
-```sh
-pnpm --filter @hardeynuga/workflow-world build
-pnpm pack --dry-run
-```
-
-`@hardeynuga/workflow-world@0.1.0` and `openeve-cloudflare@0.1.0` are published on npm.
+This repository is a pnpm workspace. See [CONTRIBUTING.md](CONTRIBUTING.md) for installing dependencies, building the SDK, checking package archives, and opening pull requests.

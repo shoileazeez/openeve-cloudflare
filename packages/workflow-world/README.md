@@ -1,26 +1,80 @@
-# Eve Cloudflare Workflow World
+# `@hardeynuga/workflow-world`
 
-This package implements the Workflow SDK `World` contract used by Eve 1.11.0. It stores run state,
-ordered events, steps, hooks, waits, stream chunks, snapshots, indexes, and queue state in SQLite
-Durable Objects. R2 holds large payloads and dead letters. DO alarms deliver jobs; the Worker's Cron
-handler drains the recovery outbox. The package targets `@workflow/core` 5.9.0 and
-`@workflow/world` 5.4.2, the versions resolved by the Eve sample.
+Cloudflare Workers implementation of the [Workflow SDK](https://github.com/vercel/workflow) `World` contract used by Eve. The package stores workflow state in SQLite-backed Durable Objects and stores large payloads in R2. The OpenEve Cloudflare CLI uses this SDK to build Eve's runtime for Workers.
 
-`createWorld()` is the package factory. `src/worker.ts` exports the Durable Object classes, the
-queue service entrypoint, and the scheduled recovery handler for the adapter's generated Worker.
-The adapter owns those bindings and build integrations; a consuming Eve project's `agent.ts` is
-not modified by the adapter CLI.
+> For a normal Eve application, install [`openeve-cloudflare`](https://www.npmjs.com/package/openeve-cloudflare) and use its `openeve build`, `start`, and `deploy` commands. This package is the low-level runtime library; installing it by itself does not scaffold Eve, produce a Worker, or create Cloudflare resources.
 
-This implementation is based on the Apache-2.0 `world-cloudflare` 0.2.1 project. Its license is
-retained in this directory. The fork pins Eve's Workflow SDK contract and adds the adapter's Eve
-queue entrypoint and generated Worker integration.
+## Install
 
-Build with `pnpm --filter @hardeynuga/workflow-world build` and verify types with
-`pnpm --filter @hardeynuga/workflow-world typecheck`.
+```sh
+pnpm add @hardeynuga/workflow-world
+```
 
-## Cloudflare bindings
+The package is designed to run inside a Cloudflare Worker. Its runtime uses Cloudflare Worker APIs and Durable Object/R2 bindings, so importing it into a plain Node process is not a supported runtime configuration.
 
-The generated Worker needs SQLite Durable Objects `WORLD_STORE`, `QUEUE_SHARD`, `RUN_STREAMS`, and
-`RUNNER`; R2 buckets `DLQ` and `PAYLOADS`; and `CONSUMER` and `SELF` service bindings. A one minute
-Cron calls `scheduled()` to drain recovery work. Durable Object SQLite migrations must be declared
-for all four classes.
+## Public exports
+
+- `@hardeynuga/workflow-world`: `createWorld`, `registerWorld`, `createExecutor`, queue consumer helpers, `drainOutbox`, `nextEvents`, and related types.
+- `@hardeynuga/workflow-world/worker`: `QueueConsumer`, `QueueShard`, `RunStreams`, `Runner`, and `WorldStore` Worker exports.
+- `@hardeynuga/workflow-world/schedules`: the opt-in dynamic schedule provider and Durable Object implementation used by the adapter.
+- `@hardeynuga/workflow-world/build`: `buildWorkflows()` for advanced standalone Workflow SDK bundle generation.
+
+## Advanced Worker integration
+
+The SDK exports the World factory and registration helper for a custom Worker integration:
+
+```ts
+import { env } from 'cloudflare:workers';
+import { createWorld, registerWorld } from '@hardeynuga/workflow-world';
+
+registerWorld(createWorld(env));
+```
+
+This is an integration primitive, not a complete Eve deployment recipe. A consuming Worker must initialize the World before Workflow SDK calls, export the Durable Object classes and queue entrypoint, declare SQLite migrations, configure R2/service/DO bindings, bundle Eve's generated flow and step files, and provide the recovery Cron. See the [adapter setup guide](../../docs/setup.md) for the supported end-to-end path. A separate Eve project should be used to verify any custom integration before relying on it in production.
+
+The World expects these environment bindings:
+
+| Binding | Cloudflare resource |
+| --- | --- |
+| `WORLD_STORE` | Durable Object namespace for `WorldStore` |
+| `QUEUE_SHARD` | Durable Object namespace for `QueueShard` |
+| `RUN_STREAMS` | Durable Object namespace for `RunStreams` |
+| `RUNNER` | Durable Object namespace for `Runner` |
+| `CONSUMER` | Service binding to the Worker's `QueueConsumer` entrypoint |
+| `DLQ` | R2 bucket for dead-letter payloads |
+| `PAYLOADS` | R2 bucket for large workflow payloads and snapshots |
+| `DEPLOYMENT_ID` | Identifier for the currently deployed Worker version |
+
+`WORKFLOW_ENCRYPTION_SECRET` is optional. When set, it must contain 32 random bytes encoded as base64; the SDK derives per-run encryption keys from it. Keep it as a Worker secret and use the same value for deployments that need to read existing encrypted payloads.
+
+The Worker's `scheduled()` handler should call the SDK's recovery drain on the schedule configured by the integration. The OpenEve adapter generates this handler and the five-minute recovery Cron. Projects using the standalone SDK must implement and validate their own scheduling and deployment setup.
+
+## Build workflows
+
+Advanced integrations can build Workflow SDK artifacts for a Worker with:
+
+```ts
+import { buildWorkflows } from '@hardeynuga/workflow-world/build';
+
+await buildWorkflows({ cwd: process.cwd(), dirs: ['.'] });
+```
+
+Or run the compiled helper directly:
+
+```sh
+node node_modules/@hardeynuga/workflow-world/dist/build.js .
+```
+
+This builds Workflow SDK bundles; it does not replace Eve's own build or generate the complete Wrangler configuration.
+
+## Build this package from the repository
+
+From the repository root:
+
+```sh
+pnpm install
+pnpm --filter @hardeynuga/workflow-world build
+pnpm --filter @hardeynuga/workflow-world typecheck
+```
+
+The source implementation is based on the Apache-2.0 `world-cloudflare` 0.2.1 project. See [`ATTRIBUTION.md`](ATTRIBUTION.md) and the included [license](LICENSE).
