@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+minimumReleaseAgeExclude:
+  - '@smithy/core@3.43.1'
+
+allowBuilds:
+  '@mongodb-js/zstd': true
+  '@swc/core': true
+  cbor-extract: true
+  esbuild: true
+  node-liblzma: true
+  sharp: false
+  workerd: true

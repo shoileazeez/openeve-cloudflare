@@ -1,0 +1,22 @@
+{
+  "name": "minimal-eve-cloudflare",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "WORKFLOW_VM": "quickjs"
+  },
+  "assets": {
+    "directory": ".output/public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "WORKFLOW_DB",
+      "database_name": "openeve-world",
+      // Local Wrangler database ID. Replace it with the real ID before deploy.
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "../../packages/world-d1/migrations"
+    }
+  ]
+}

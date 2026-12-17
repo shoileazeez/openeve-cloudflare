@@ -1,0 +1,31 @@
+{
+  "name": "hade-ethiopia-growth-scout",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": { "node": ">=24" },
+  "imports": { "#*": "./agent/*" },
+  "scripts": {
+    "build": "node ../../src/cli.js build . --sandbox=none --dynamic-schedules=cloudflare --postgres=hyperdrive",
+    "start": "node ../../src/cli.js start .",
+    "dev": "eve dev",
+    "typecheck": "tsc --noEmit",
+    "test:prompt": "node ../../src/cli.js prompt-check .",
+    "schedule:test": "node ../../src/cli.js schedule-test ."
+  },
+  "dependencies": {
+    "@openeve-cloudflare/workflow-world": "file:../../packages/workflow-world",
+    "@vercel/connect": "2.9.2",
+    "ai": "7.0.172",
+    "eve": "1.11.0",
+    "pg": "8.16.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.15.5",
+    "typescript": "7.0.2",
+    "unenv": "2.0.0-rc.24"
+  }
+}

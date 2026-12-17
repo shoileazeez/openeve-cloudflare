@@ -1,0 +1,9 @@
+﻿node_modules/
+.output/
+.eve/
+.wrangler/
+.inspection/
+packages/workflow-world/dist/
+.dev.vars
+.env*
+!.env.example

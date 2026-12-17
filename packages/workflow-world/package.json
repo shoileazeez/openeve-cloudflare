@@ -1,0 +1,56 @@
+{
+  "name": "@openeve-cloudflare/workflow-world",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cloudflare Durable Objects Workflow World for Vercel eve",
+  "files": [
+    "dist/**",
+    "drizzle/**",
+    "ATTRIBUTION.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "default": "./dist/worker.js"
+    },
+    "./build": {
+      "types": "./dist/build.d.ts",
+      "default": "./dist/build.js"
+    },
+    "./schedules": {
+      "types": "./dist/schedules.d.ts",
+      "default": "./dist/schedules.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --types @cloudflare/workers-types,node src/index.ts src/worker.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@workflow/builders": "5.1.0",
+    "@workflow/errors": "5.2.2",
+    "@workflow/world": "5.4.2",
+    "devalue": "6.0.3",
+    "drizzle-orm": "0.45.4",
+    "durability": "5.2.1",
+    "esbuild": "0.28.2",
+    "ulid": "3.0.2",
+    "workers-qb": "1.16.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261208.1",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
+  },
+  "license": "Apache-2.0"
+}
