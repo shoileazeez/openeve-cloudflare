@@ -175,7 +175,7 @@ importers:
 
   .:
     dependencies:
-      '@openeve-cloudflare/workflow-world':
+      '@hardeynuga/workflow-world':
         specifier: workspace:*
         version: link:packages/workflow-world
       cross-spawn:

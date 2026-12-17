@@ -15,8 +15,8 @@ This implementation is based on the Apache-2.0 `world-cloudflare` 0.2.1 project.
 retained in this directory. The fork pins Eve's Workflow SDK contract and adds the adapter's Eve
 queue entrypoint and generated Worker integration.
 
-Build with `pnpm --filter @openeve-cloudflare/workflow-world build` and verify types with
-`pnpm --filter @openeve-cloudflare/workflow-world typecheck`.
+Build with `pnpm --filter @hardeynuga/workflow-world build` and verify types with
+`pnpm --filter @hardeynuga/workflow-world typecheck`.
 
 ## Cloudflare bindings
 

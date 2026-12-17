@@ -1,5 +1,5 @@
 {
-  "name": "@openeve-cloudflare/workflow-world",
+  "name": "@hardeynuga/workflow-world",
   "version": "0.1.0",
   "type": "module",
   "description": "Cloudflare Durable Objects Workflow World for Vercel eve",

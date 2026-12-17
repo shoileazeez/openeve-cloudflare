@@ -1,8 +1,8 @@
 /**
- * `@openeve-cloudflare/workflow-world/build`: compiles a project's workflows for a Worker with the published
+ * `@hardeynuga/workflow-world/build`: compiles a project's workflows for a Worker with the published
  * `@workflow/builders`. Runs in Node before `wrangler dev` or `wrangler deploy`:
  *
- *   node node_modules/@openeve-cloudflare/workflow-world/dist/build.js [dir...]
+ *   node node_modules/@hardeynuga/workflow-world/dist/build.js [dir...]
  *
  * Writes to `.well-known/workflow/v1/`: `flow.mjs`, whose `POST` is the flow handler;
  * `__step_registrations.mjs`, the steps, which `flow.mjs` imports (two modules keep each under the

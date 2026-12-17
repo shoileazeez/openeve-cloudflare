@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { scheduled as recoverWorkflowWorld } from '@openeve-cloudflare/workflow-world/worker';
+import { scheduled as recoverWorkflowWorld } from '@hardeynuga/workflow-world/worker';
 
 let appModule;
 const envStorageKey = Symbol.for('openeve-cloudflare.env-storage');

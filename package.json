@@ -25,10 +25,10 @@
   ],
   "scripts": {
     "start": "node ./src/cli.js",
-    "build:world": "pnpm --filter @openeve-cloudflare/workflow-world build",
-    "typecheck:world": "pnpm --filter @openeve-cloudflare/workflow-world typecheck",
+    "build:world": "pnpm --filter @hardeynuga/workflow-world build",
+    "typecheck:world": "pnpm --filter @hardeynuga/workflow-world typecheck",
     "pack:dry-run": "pnpm pack --dry-run",
-    "prepack": "pnpm --filter @openeve-cloudflare/workflow-world build"
+    "prepack": "pnpm --filter @hardeynuga/workflow-world build"
   },
   "publishConfig": {
     "access": "public"
@@ -36,7 +36,7 @@
   "license": "Apache-2.0",
   "packageManager": "pnpm@12.21.0",
   "dependencies": {
-    "@openeve-cloudflare/workflow-world": "workspace:*",
+    "@hardeynuga/workflow-world": "workspace:*",
     "cross-spawn": "7.0.6",
     "dotenv": "16.4.7",
     "esbuild": "0.28.2",

@@ -15,7 +15,7 @@
     "schedule:test": "node ../../src/cli.js schedule-test ."
   },
   "dependencies": {
-    "@openeve-cloudflare/workflow-world": "file:../../packages/workflow-world",
+    "@hardeynuga/workflow-world": "file:../../packages/workflow-world",
     "@vercel/connect": "2.9.2",
     "ai": "7.0.172",
     "eve": "1.11.0",

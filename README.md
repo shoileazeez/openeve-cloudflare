@@ -53,8 +53,8 @@ The project-owned Hyperdrive ID is stored in `.openeve-cloudflare.json`; the loc
 The CLI package depends on the separately published Workflow World package. Build and package them with pnpm:
 
 ```sh
-pnpm --filter @openeve-cloudflare/workflow-world build
+pnpm --filter @hardeynuga/workflow-world build
 pnpm pack --dry-run
 ```
 
-Publish `@openeve-cloudflare/workflow-world` before publishing `openeve-cloudflare` so the CLI package's workspace dependency can be resolved by npm users. No package has been published by this workspace.
+`@hardeynuga/workflow-world@0.1.0` and `openeve-cloudflare@0.1.0` are published on npm.

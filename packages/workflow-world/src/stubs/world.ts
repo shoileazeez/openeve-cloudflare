@@ -3,5 +3,5 @@
  * to pick a default World, and neither loads on Workers. Register this World with `registerWorld()`.
  */
 export function createWorld(): never {
-  throw new Error('The SDK\'s built-in Worlds do not run on Workers: select @openeve-cloudflare/workflow-world.');
+  throw new Error('The SDK\'s built-in Worlds do not run on Workers: select @hardeynuga/workflow-world.');
 }

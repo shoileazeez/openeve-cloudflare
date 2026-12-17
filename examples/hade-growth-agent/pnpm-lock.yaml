@@ -175,7 +175,7 @@ importers:
 
   .:
     dependencies:
-      '@openeve-cloudflare/workflow-world':
+      '@hardeynuga/workflow-world':
         specifier: file:../../packages/workflow-world
         version: file:../../packages/workflow-world(@types/pg@8.15.5)(better-result@2.10.0)(pg@8.16.3)(typescript@7.0.2)(ws@8.23.2)
       '@vercel/connect':
@@ -500,7 +500,7 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@openeve-cloudflare/workflow-world@file:../../packages/workflow-world':
+  '@hardeynuga/workflow-world@file:../../packages/workflow-world':
     resolution: {directory: ../../packages/workflow-world, type: directory}
 
   '@oxc-project/types@0.158.0':
@@ -1770,7 +1770,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@openeve-cloudflare/workflow-world@file:../../packages/workflow-world(@types/pg@8.15.5)(better-result@2.10.0)(pg@8.16.3)(typescript@7.0.2)(ws@8.23.2)':
+  '@hardeynuga/workflow-world@file:../../packages/workflow-world(@types/pg@8.15.5)(better-result@2.10.0)(pg@8.16.3)(typescript@7.0.2)(ws@8.23.2)':
     dependencies:
       '@workflow/builders': 5.1.0(ws@8.23.2)
       '@workflow/errors': 5.2.2

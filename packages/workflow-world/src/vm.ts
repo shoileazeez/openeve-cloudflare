@@ -62,7 +62,7 @@ const LOOKUP = /^globalThis\.__private_workflows\?\.get\(("(?:[^"\\]|\\.)*")\)$/
 // On globalThis, so every bundled copy of this module, and the tests, see the registered bundles.
 // SAFETY: only this module writes the key, and always a Map of bundles.
 const bundles = ((globalThis as unknown as Record<symbol, Map<string, Bundle>>)[
-  Symbol.for('@openeve-cloudflare/workflow-world//workflowBundles')
+  Symbol.for('@hardeynuga/workflow-world//workflowBundles')
 ] ??= new Map());
 
 /** Registers the factory the build compiled `code` into. `names` are its parameters after `globalThis` and `importModule`. */

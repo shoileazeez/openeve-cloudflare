@@ -46,10 +46,10 @@ The Nitro Cloudflare module build path is viable, so the next spike is to implem
 
 ## D1 and local-server smoke checks
 
-- Added `@workflow/world` 5.4.2 and `@workflow/core` 5.9.0 to the `@openeve-cloudflare/world-d1` pnpm package, matching Eve 1.11.0's dependency graph.
+- Added `@workflow/world` 5.4.2 and `@workflow/core` 5.9.0 to the `@hardeynuga/world-d1` pnpm package, matching Eve 1.11.0's dependency graph.
 - Added `openeve build <eve-project-path>`; `pnpm start build examples/minimal-eve` successfully runs Eve's Cloudflare Nitro build on Windows and reports the generated Wrangler config and D1 binding.
 - Added `examples/minimal-eve/wrangler.jsonc` with a local D1 binding, migration path, `nodejs_compat`, and QuickJS selection. Nitro carries these into `.output/server/wrangler.json` while generating its own Worker entry and assets config.
-- Added a project-owned D1 schema plus run creation, ordered event append, and event replay primitives. `pnpm --filter @openeve-cloudflare/world-d1 typecheck` passes.
+- Added a project-owned D1 schema plus run creation, ordered event append, and event replay primitives. `pnpm --filter @hardeynuga/world-d1 typecheck` passes.
 - Applied the schema to Wrangler's local D1 and ran `d1-smoke-worker.ts`. The Worker returned HTTP 200 with two ordered events and JSON payloads, confirming the D1 binding and initial store code work in `workerd`.
 - Rebuilt the official sample with the Node preset; `eve start --host 127.0.0.1 --port 2000` listened successfully and `/eve/v1/health` returned `{"ok":true,"status":"ready"...}`.
 - In `eve dev`, a session accepted a message and completed with the reply `Hi!` using a temporary free-tier model. The supplied AI Gateway key authenticated successfully. The generated model usage reported `costUsd: 0`. The sample's original model setting was restored afterward.
@@ -61,7 +61,7 @@ The adapter now owns `packages/workflow-world`, a Cloudflare implementation of t
 
 Verification on 2026-12-16:
 
-- `pnpm --filter @openeve-cloudflare/workflow-world typecheck` and `node --check src/cli.js` passed.
+- `pnpm --filter @hardeynuga/workflow-world typecheck` and `node --check src/cli.js` passed.
 - `pnpm start build examples/minimal-eve --sandbox` completed. The generated Worker has four Workflow SQLite Durable Object classes, R2 bindings, a queue consumer service binding, Cron recovery, and the Cloudflare Sandbox Container binding.
 - `pnpm start start examples/minimal-eve` reached Wrangler's ready state; Eve's health endpoint returned HTTP 200. On Windows, local Wrangler skips starting the sandbox container.
 - The sample channel API-key auth works locally. ACP created a session (`POST /eve/v1/session` returned 202) and opened the event stream (200).
