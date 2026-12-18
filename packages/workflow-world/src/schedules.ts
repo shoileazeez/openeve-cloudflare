@@ -2,8 +2,9 @@
  * A Durable Object backed dynamic schedule provider for eve.
  *
  * eve intentionally supplies the delivery callback only while it is in an eve request. Keep the
- * persisted schedule payload in a Durable Object, then invoke due items from a one-minute eve
- * static schedule. That path calls the provider's `invoke` method with a fresh eve delivery target.
+ * persisted schedule payload in a Durable Object, then invoke due items from an Eve schedule at
+ * the dispatch interval selected by the Cloudflare build. That path calls the provider's `invoke`
+ * method with a fresh Eve delivery target.
  */
 export type CloudflareScheduleExpression =
   | { type: 'cron'; cron: string; timezone?: string; jitter?: number }
@@ -98,8 +99,7 @@ export function cloudflareScheduleIsDue(expression: CloudflareScheduleExpression
     throw new Error(`Cloudflare Cron uses UTC. Convert this schedule to UTC instead of ${expression.timezone}.`);
   }
   if (expression.type === 'single') {
-    const scheduledAt = expression.at ?? '';
-    const due = Date.parse(`${scheduledAt.length === 16 ? `${scheduledAt}:00` : scheduledAt}Z`);
+    const due = parseScheduleTimestamp(expression.at);
     return Number.isFinite(due) && Math.floor(due / 60_000) <= Math.floor(at.getTime() / 60_000);
   }
   const fields = expression.cron?.trim().split(/\s+/u) ?? [];
@@ -112,9 +112,14 @@ export function cloudflareScheduleIsDue(expression: CloudflareScheduleExpression
     && dueField(fields[4], at.getUTCDay(), 0, 6);
 }
 
+function parseScheduleTimestamp(value: string): number {
+  const normalized = value.length === 16 ? `${value}:00` : value;
+  return Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/u.test(normalized) ? normalized : `${normalized}Z`);
+}
+
 /**
- * Call from a static eve schedule with a one-minute Cron. The Eve client supplies the live
- * delivery target when `invoke` runs, so callbacks survive Worker restarts and isolate changes.
+ * Call from the generated Eve dispatcher schedule. The Eve client supplies the live delivery
+ * target when `invoke` runs, so callbacks survive Worker restarts and isolate changes.
  */
 export async function dispatchDueCloudflareSchedules(
   client: { list(input?: { cursor?: string; limit?: number }): Promise<{ cursor: string | null; data: readonly CloudflareScheduleRecord[] }>; invoke(name: string): Promise<void> },
@@ -134,7 +139,11 @@ export async function dispatchDueCloudflareSchedules(
   return dispatched;
 }
 
-export function cloudflareScheduleProvider() {
+export function cloudflareScheduleProvider(options: { pollIntervalMinutes?: number } = {}) {
+  const pollIntervalMinutes = options.pollIntervalMinutes ?? 1;
+  if (![1, 30, 60].includes(pollIntervalMinutes)) {
+    throw new Error('Cloudflare dynamic schedule polling interval must be 1, 30, or 60 minutes.');
+  }
   return {
     kind: 'cloudflare-durable-objects',
     validateExpression(expression: CloudflareScheduleExpression) {
@@ -144,7 +153,23 @@ export function cloudflareScheduleProvider() {
       if (expression.type === 'cron' && expression.cron?.trim().split(/\s+/u).length !== 5) {
         throw new Error('Cloudflare dynamic schedules need a five-field cron expression.');
       }
-      if (expression.type === 'cron') validateCron(expression.cron);
+      if (expression.type === 'cron') {
+        validateCron(expression.cron);
+        const minuteField = expression.cron.trim().split(/\s+/u)[0];
+        const offGridMinute = Array.from({ length: 60 }, (_, minute) => minute)
+          .find((minute) => dueField(minuteField, minute, 0, 59) && minute % pollIntervalMinutes !== 0);
+        if (offGridMinute !== undefined) {
+          throw new Error(`This Cloudflare dynamic schedule runs at minute ${offGridMinute}, which is off the selected ${pollIntervalMinutes}-minute dispatch interval.`);
+        }
+      }
+      if (expression.type === 'single') {
+        const timestamp = parseScheduleTimestamp(expression.at);
+        if (!Number.isFinite(timestamp)) throw new Error('Cloudflare one-time schedules need a valid UTC date and time.');
+        const minute = new Date(timestamp).getUTCMinutes();
+        if (minute % pollIntervalMinutes !== 0) {
+          throw new Error(`This Cloudflare one-time schedule is off the selected ${pollIntervalMinutes}-minute dispatch interval.`);
+        }
+      }
       if (expression.type === 'cron' && expression.jitter !== undefined) {
         throw new Error('Cloudflare dynamic schedule jitter is not supported; choose a standard Cron minute instead.');
       }

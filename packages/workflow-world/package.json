@@ -1,6 +1,6 @@
 {
   "name": "@hardeynuga/workflow-world",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "description": "Cloudflare Durable Objects Workflow World for Vercel eve",
   "homepage": "https://github.com/shoileazeez/openeve-cloudflare/tree/master/packages/workflow-world#readme",

@@ -16,10 +16,9 @@ export { handleWorldRpc } from './remote/server.js';
 export type { Delivery, DeliveryOutcome, FlowHandler, WorldEnv } from './types.js';
 
 /**
- * Publishes the legacy store's dispatches whose alarm was lost, and wakes a slice of the queue
- * shards (`queueShardsToWake`) so each redelivers what a reset cut off. Call it from a `scheduled`
- * handler every minute. It reaches only the legacy store, which holds runs created before store
- * shards; a shard arms its alarm before each write that owes something, and re-arms it on its next write.
+ * Publishes legacy-store dispatches whose alarm was lost and wakes queue-shard slices so they can
+ * redeliver work interrupted by a reset. This is an explicit recovery helper for older runs; new
+ * workflow delivery uses Durable Object alarms and does not require a periodic Cron trigger.
  */
 export async function drainOutbox(env: Pick<WorldEnv, 'WORLD_STORE' | 'QUEUE_SHARD'>): Promise<number> {
   const [published] = await Promise.all([

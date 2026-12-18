@@ -30,7 +30,7 @@ import { createWorld, registerWorld } from '@hardeynuga/workflow-world';
 registerWorld(createWorld(env));
 ```
 
-This is an integration primitive, not a complete Eve deployment recipe. A consuming Worker must initialize the World before Workflow SDK calls, export the Durable Object classes and queue entrypoint, declare SQLite migrations, configure R2/service/DO bindings, bundle Eve's generated flow and step files, and provide the recovery Cron. See the [adapter setup guide](../../docs/setup.md) for the supported end-to-end path. A separate Eve project should be used to verify any custom integration before relying on it in production.
+This is an integration primitive, not a complete Eve deployment recipe. A consuming Worker must initialize the World before Workflow SDK calls, export the Durable Object classes and queue entrypoint, declare SQLite migrations, configure R2/service/DO bindings, and bundle Eve's generated flow and step files. Workflow recovery uses Durable Object alarms. Add Cron triggers only if the app defines static or dynamic schedules. See the [adapter setup guide](../../docs/setup.md) for the supported end-to-end path. A separate Eve project should be used to verify any custom integration before relying on it in production.
 
 The World expects these environment bindings:
 
@@ -47,7 +47,7 @@ The World expects these environment bindings:
 
 `WORKFLOW_ENCRYPTION_SECRET` is optional. When set, it must contain 32 random bytes encoded as base64; the SDK derives per-run encryption keys from it. Keep it as a Worker secret and use the same value for deployments that need to read existing encrypted payloads.
 
-The Worker's `scheduled()` handler should call the SDK's recovery drain on the schedule configured by the integration. The OpenEve adapter generates this handler and the five-minute recovery Cron. Projects using the standalone SDK must implement and validate their own scheduling and deployment setup.
+The Worker's `scheduled()` handler may call the SDK's recovery drain when a project has Eve static or dynamic schedules. Workflow recovery itself uses Durable Object alarms, so the OpenEve adapter does not add a Cron trigger to projects without schedules. Projects using the standalone SDK must implement and validate their own scheduling and deployment setup.
 
 ## Build workflows
 

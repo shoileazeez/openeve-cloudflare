@@ -57,7 +57,7 @@ The Nitro Cloudflare module build path is viable, so the next spike is to implem
 
 ## Adapter-owned Workflow World and session attempt
 
-The adapter now owns `packages/workflow-world`, a Cloudflare implementation of the Workflow `createWorld()` contract. Its state uses SQLite-backed Durable Objects, payload/stream storage uses R2, and its queue consumer and scheduled recovery are wired into the generated Worker. The postbuild hook replaces Eve's generated local-world initialization in `.output`; it does not modify `agent/agent.ts` or Eve's package.
+The adapter now owns `packages/workflow-world`, a Cloudflare implementation of the Workflow `createWorld()` contract. Its state uses SQLite-backed Durable Objects, payload/stream storage uses R2, and its queue consumer is wired into the generated Worker. Workflow recovery is handled by Durable Object alarms; Eve schedule triggers are added only for authored static schedules or opted-in dynamic schedules. The postbuild hook replaces Eve's generated local-world initialization in `.output`; it does not modify `agent/agent.ts` or Eve's package.
 
 Verification on 2026-12-16:
 

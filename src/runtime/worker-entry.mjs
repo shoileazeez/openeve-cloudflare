@@ -1,6 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { scheduled as recoverWorkflowWorld } from '@hardeynuga/workflow-world/worker';
 
 let appModule;
 const envStorageKey = Symbol.for('openeve-cloudflare.env-storage');
@@ -105,11 +104,14 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/__openeve/health') {
       const db = env.WORKFLOW_DB ? await env.WORKFLOW_DB.prepare('SELECT 1 AS ok').first() : null;
-      const id = env.WORKFLOW_WORLD.idFromName('eve-dynamic-schedules');
-      const world = await env.WORKFLOW_WORLD.get(id).status();
+      let dynamicSchedules = null;
+      if (env.WORKFLOW_WORLD) {
+        const id = env.WORKFLOW_WORLD.idFromName('eve-dynamic-schedules');
+        dynamicSchedules = (await env.WORKFLOW_WORLD.get(id).status()).dynamicSchedules;
+      }
       return Response.json({
         ok: true,
-        cloudflare: { d1: db?.ok === 1, dynamicSchedules: world.dynamicSchedules, durableObjects: true },
+        cloudflare: { d1: db?.ok === 1, dynamicSchedules, durableObjects: true },
       });
     }
     return envStorage.run(env, async () => {
@@ -130,7 +132,6 @@ export default {
     ctx.waitUntil(envStorage.run(env, async () => {
       const { default: app } = await loadApp();
       await app.scheduled?.(event, env, ctx);
-      await recoverWorkflowWorld(env);
     }));
   },
 };
