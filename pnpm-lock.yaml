@@ -178,6 +178,9 @@ importers:
       '@hardeynuga/workflow-world':
         specifier: workspace:*
         version: link:packages/workflow-world
+      '@workflow/core':
+        specifier: 5.12.0
+        version: 5.12.0(@aws-sdk/credential-provider-web-identity@3.972.88)(ws@8.23.2)
       cross-spawn:
         specifier: 7.0.6
         version: 7.0.6
@@ -1276,6 +1279,10 @@ packages:
     resolution: {integrity: sha512-LBNEPlKHv3ZAhOX2Dcj1hrxdmqYrdzxukGltouKbyjU8IeJvAFSuOHn5X0ZWg0qG2huANcgrHAb03giWeUyubQ==}
     engines: {node: '>= 20'}
 
+  '@vercel/oidc@5.0.2':
+    resolution: {integrity: sha512-ZCwJ923DzaGq+j5B0LB1cTacQ+kCp9q6QbHkEeRvaDmrYKSBHouzHTEzwjEajpfB/+hw9qKSAD4cQUBTBzSbaw==}
+    engines: {node: '>= 20'}
+
   '@vercel/oidc@5.1.0':
     resolution: {integrity: sha512-u7jSyOM33gBbBtkEqJ5zt3Nwgzb9g1tupcHiWCYO4D9UugJKS/H6y2xnZoeWJAS5kWMXy6cwOJlfi0bvTgwLtA==}
     engines: {node: '>= 20'}
@@ -1301,6 +1308,14 @@ packages:
   '@workflow/builders@5.1.0':
     resolution: {integrity: sha512-nkCI8F3fDrMbC71c8UQ1z3KLmBmugpRutN0sHNse1Y4NztcuqhIeSzfr5Tn2GPIXFQ9e+ExiKQed7rh1Zwk2gQ==}
 
+  '@workflow/core@5.12.0':
+    resolution: {integrity: sha512-rpmBDvhgQcQleEnRV0xMF/4p6rg9QpyLvygOHF2U1Da0rPlZkd2zRudic7O0ItMY4pRvSNaN3rXZcVr15KpXwQ==}
+    peerDependencies:
+      '@opentelemetry/api': '1'
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
   '@workflow/core@5.5.0':
     resolution: {integrity: sha512-511mhNoAEH3i+KAYTHvvvd0DoIVS1LS3m2nJ806A1PMDIdnpeaOKgTppt0pBqy2N2fu7/8iWr8RyOUQIo5XJYw==}
     peerDependencies:
@@ -1323,6 +1338,9 @@ packages:
   '@workflow/errors@5.2.2':
     resolution: {integrity: sha512-yBFZdCu3e/h7pzDRh4OCfyc/drXr7L44GSGRuKn2I1ZcEE6WInTueJKx+nxoJEa7OcN1Cen2dpp/rqk6my8N1w==}
 
+  '@workflow/errors@5.3.1':
+    resolution: {integrity: sha512-hBFMNTS+CSX9M+Gl3q1mF5E+1ktTYH+W2xBzxp+WWUt9hi/ymoFpCXtckfkBZajMaBi1q6vlEbD0jOu+6VH9IA==}
+
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
 
@@ -1343,6 +1361,9 @@ packages:
   '@workflow/utils@5.2.0':
     resolution: {integrity: sha512-fQAKNCh6rkwH13UNoKPL44Ym4gI4+8lqm4XeeWc1YaBAzI/xGrTZUeEgIPYdjih9ml00alIF9vp4bbT0FHReHw==}
 
+  '@workflow/utils@5.2.1':
+    resolution: {integrity: sha512-XGNgQ0jhNZOU7v7ncUjgVIkw12gwIu6XaKvJe4dOmhHu2Lyu1+Q7Wne/kKyVB6qogpaQENwZb8JB1Tc3QyMaRw==}
+
   '@workflow/world-local@5.3.0':
     resolution: {integrity: sha512-bFLLghrHQbRH5M2faX+CxPmTIDP2y3/M5VAFeRcqJzQdhzIfkn9SkqK5kFJDOHUJayUXQVowNyB0PSpkkd3snw==}
     peerDependencies:
@@ -1354,6 +1375,23 @@ packages:
   '@workflow/world-local@5.6.2':
     resolution: {integrity: sha512-zfw4BbwYDE7tmvdqSMvoPgfpjWVeaipQpXeyd91YlrSXOdOTF995E8MqdN/wh7hDTmFyjGfKXXD4zFfHNt0Ilg==}
     engines: {node: '>=22.13.0'}
+    peerDependencies:
+      '@opentelemetry/api': '1'
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
+  '@workflow/world-local@5.7.1':
+    resolution: {integrity: sha512-dZFT0poPB+g5E/O7Kl9dg9S/4ZRfNI0oohGBTyLZsL6Hy95ccVduy1x6epIMaMukNQIWkfH98O4Xqm4EhJIPcg==}
+    engines: {node: '>=22.13.0'}
+    peerDependencies:
+      '@opentelemetry/api': '1'
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+
+  '@workflow/world-vercel@5.12.0':
+    resolution: {integrity: sha512-Ltl81EJXkjpXN7l9nCJs17DhL9+oxMWdRVUZ/U6F9iaCui2qWcg7LZ8qd/Ru+FrmNWtwrQ3q9oJavXIJWC3KaA==}
     peerDependencies:
       '@opentelemetry/api': '1'
     peerDependenciesMeta:
@@ -1381,6 +1419,9 @@ packages:
 
   '@workflow/world@5.4.2':
     resolution: {integrity: sha512-8+5oigxNNxCPz83rTS+T+scCy2Ve1rczvZm+UvILWbL52kYxACziaBujLDDQ4fsXOnQHr28xHb8ph3/dz1n9AA==}
+
+  '@workflow/world@5.5.1':
+    resolution: {integrity: sha512-K+PQAvdDmfaqG5GFxykXLK1W2/j40Smjl7+s3iX2p+hlXifSvcT5y0Amx56cRigTzFG4XQpEo1o1LZFibqJxMQ==}
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -1520,6 +1561,10 @@ packages:
 
   devalue@6.0.3:
     resolution: {integrity: sha512-3woMEITftG1wKeO/4d/QXH1DVKctTSZg3jNGPpjp9hNr5Hos8MCFF5McTML5ZtgKDObm2R591B0spRp2IVernA==}
+    engines: {node: '>=18'}
+
+  devalue@6.0.4:
+    resolution: {integrity: sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==}
     engines: {node: '>=18'}
 
   devtools-protocol@0.0.1182435:
@@ -2068,6 +2113,10 @@ packages:
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
+  quickjs-wasi@3.10.0:
+    resolution: {integrity: sha512-+qCDxjbYcxIuIeIv0M/LTL7tePYFwvEhmuhZzhAzjLUtWQLkNE+UVOC+rBQXUXiK0hl4E8gAYk9UjWYSWk8Vqw==}
+    engines: {node: '>=20'}
+
   quickjs-wasi@3.4.0:
     resolution: {integrity: sha512-ttKaBD8u0RXhz2UqDU8wOEruhxADt0WWHfMfnNR8aO0UyhlifFS6NvPYFbyhASjqIp2/1dpneoP1IzBUxION1w==}
 
@@ -2248,6 +2297,10 @@ packages:
 
   undici@7.30.2:
     resolution: {integrity: sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==}
+    engines: {node: '>=20.18.1'}
+
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
     engines: {node: '>=20.18.1'}
 
   undici@8.12.4:
@@ -3054,6 +3107,11 @@ snapshots:
       '@vercel/cli-exec': 1.0.1
       jose: 5.10.0
 
+  '@vercel/oidc@5.0.2':
+    dependencies:
+      '@vercel/cli-config': 0.5.0
+      '@vercel/cli-exec': 1.1.0
+
   '@vercel/oidc@5.1.0':
     dependencies:
       '@vercel/cli-config': 0.5.0
@@ -3093,6 +3151,32 @@ snapshots:
       - '@swc/helpers'
       - bufferutil
       - supports-color
+      - utf-8-validate
+      - ws
+
+  '@workflow/core@5.12.0(@aws-sdk/credential-provider-web-identity@3.972.88)(ws@8.23.2)':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@standard-schema/spec': 1.1.0
+      '@types/ms': 2.1.0
+      '@vercel/functions': 3.13.0(@aws-sdk/credential-provider-web-identity@3.972.88)(ws@8.23.2)
+      '@workflow/errors': 5.3.1
+      '@workflow/serde': 5.0.1
+      '@workflow/utils': 5.2.1
+      '@workflow/world': 5.5.1
+      '@workflow/world-local': 5.7.1
+      '@workflow/world-vercel': 5.12.0(@aws-sdk/credential-provider-web-identity@3.972.88)
+      acorn: 8.19.0
+      devalue: 6.0.4
+      ms: 2.1.3
+      quickjs-wasi: 3.10.0
+      seedrandom: 3.0.5
+      semver: 7.8.6
+      ulid: 3.0.2
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-web-identity'
+      - bufferutil
       - utf-8-validate
       - ws
 
@@ -3162,6 +3246,12 @@ snapshots:
       '@workflow/world': 5.4.2
       ms: 2.1.3
 
+  '@workflow/errors@5.3.1':
+    dependencies:
+      '@workflow/utils': 5.2.1
+      '@workflow/world': 5.5.1
+      ms: 2.1.3
+
   '@workflow/serde@4.1.0': {}
 
   '@workflow/serde@5.0.0': {}
@@ -3177,6 +3267,10 @@ snapshots:
       ms: 2.1.3
 
   '@workflow/utils@5.2.0':
+    dependencies:
+      ms: 2.1.3
+
+  '@workflow/utils@5.2.1':
     dependencies:
       ms: 2.1.3
 
@@ -3201,6 +3295,34 @@ snapshots:
       ulid: 3.0.2
       undici: 7.30.2
       zod: 4.6.7
+
+  '@workflow/world-local@5.7.1':
+    dependencies:
+      '@workflow/errors': 5.3.1
+      '@workflow/utils': 5.2.1
+      '@workflow/world': 5.5.1
+      async-sema: 3.1.1
+      ulid: 3.0.2
+      undici: 7.30.5
+      zod: 4.6.7
+
+  '@workflow/world-vercel@5.12.0(@aws-sdk/credential-provider-web-identity@3.972.88)':
+    dependencies:
+      '@vercel/functions': 3.13.0(@aws-sdk/credential-provider-web-identity@3.972.88)(ws@8.23.2)
+      '@vercel/oidc': 5.0.2
+      '@vercel/queue': 0.11.1
+      '@workflow/errors': 5.3.1
+      '@workflow/utils': 5.2.1
+      '@workflow/world': 5.5.1
+      cbor-x: 1.6.9
+      ulid: 3.0.2
+      undici: 7.30.5
+      ws: 8.23.2
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-web-identity'
+      - bufferutil
+      - utf-8-validate
 
   '@workflow/world-vercel@5.5.0(@aws-sdk/credential-provider-web-identity@3.972.88)':
     dependencies:
@@ -3246,6 +3368,12 @@ snapshots:
   '@workflow/world@5.4.2':
     dependencies:
       '@workflow/utils': 5.2.0
+      ulid: 3.0.2
+      zod: 4.6.7
+
+  '@workflow/world@5.5.1':
+    dependencies:
+      '@workflow/utils': 5.2.1
       ulid: 3.0.2
       zod: 4.6.7
 
@@ -3385,6 +3513,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   devalue@6.0.3: {}
+
+  devalue@6.0.4: {}
 
   devtools-protocol@0.0.1182435: {}
 
@@ -3834,6 +3964,8 @@ snapshots:
       once: 1.4.0
     optional: true
 
+  quickjs-wasi@3.10.0: {}
+
   quickjs-wasi@3.4.0: {}
 
   quickjs-wasi@3.7.1: {}
@@ -4054,6 +4186,8 @@ snapshots:
   undici@7.30.1: {}
 
   undici@7.30.2: {}
+
+  undici@7.30.5: {}
 
   undici@8.12.4: {}
 

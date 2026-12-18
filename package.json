@@ -1,6 +1,6 @@
 {
   "name": "openeve-cloudflare",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Cloudflare Workers adapter for Vercel eve agents",
   "homepage": "https://github.com/shoileazeez/openeve-cloudflare#readme",
   "repository": {
@@ -45,6 +45,7 @@
   "packageManager": "pnpm@12.21.0",
   "dependencies": {
     "@hardeynuga/workflow-world": "workspace:*",
+    "@workflow/core": "5.12.0",
     "cross-spawn": "7.0.6",
     "dotenv": "16.4.7",
     "esbuild": "0.28.2",

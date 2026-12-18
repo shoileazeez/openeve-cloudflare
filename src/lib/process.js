@@ -1,6 +1,8 @@
-import { access, readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import spawn from 'cross-spawn';
 
 export async function runCommand(command, args, options = {}) {
@@ -89,9 +91,9 @@ export async function runEveBuild(projectRoot, environment) {
 }
 
 export async function runWrangler(adapterRoot, args, options = {}) {
-  const entry = path.join(adapterRoot, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+  let entry;
   try {
-    await access(entry);
+    entry = await resolveAdapterDependencyEntry(adapterRoot, 'wrangler/bin/wrangler.js');
   } catch {
     throw new Error('Wrangler was not found in the OpenEve Cloudflare package. Reinstall openeve-cloudflare and try again.');
   }
@@ -99,4 +101,66 @@ export async function runWrangler(adapterRoot, args, options = {}) {
     ...options,
     env: { ...process.env, ...options.env, WRANGLER_HIDE_BANNER: 'true' },
   });
+}
+
+export async function resolveAdapterDependencyEntry(adapterRoot, specifier) {
+  const require = createRequire(pathToFileURL(path.join(adapterRoot, 'package.json')));
+  try {
+    const entry = require.resolve(specifier);
+    await access(entry);
+    return entry;
+  } catch {}
+
+  // pnpm may keep transitive dependencies only under its virtual-store node_modules.
+  // Resolve the package's declared export or binary path there without assuming hoisting.
+  const parts = specifier.split('/');
+  const packageName = specifier.startsWith('@') ? parts.splice(0, 2).join('/') : parts.shift();
+  const subpath = parts.join('/');
+  const directories = new Set();
+  for (const start of [adapterRoot, process.cwd()]) {
+    let current = path.resolve(start);
+    while (true) {
+      directories.add(path.join(current, 'node_modules'));
+      directories.add(path.join(current, 'node_modules', '.pnpm', 'node_modules'));
+      if (current === path.dirname(current)) break;
+      current = path.dirname(current);
+    }
+  }
+  const packageDirectory = (modulesDirectory) => path.join(modulesDirectory, ...packageName.split('/'));
+  const exportTarget = (value) => {
+    if (typeof value === 'string') return value;
+    if (value && typeof value === 'object') {
+      for (const condition of ['node', 'import', 'default', 'require']) {
+        const target = exportTarget(value[condition]);
+        if (target) return target;
+      }
+    }
+    return undefined;
+  };
+
+  for (const modulesDirectory of directories) {
+    const directory = packageDirectory(modulesDirectory);
+    const manifest = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8').catch(() => 'null'));
+    if (!manifest) continue;
+    const target = subpath
+      ? exportTarget(manifest.exports?.[`./${subpath}`]) ?? subpath
+      : exportTarget(manifest.exports?.['.']) ?? manifest.module ?? manifest.main;
+    if (!target) continue;
+    const entry = path.resolve(directory, target);
+    try {
+      await access(entry);
+      return entry;
+    } catch {}
+
+    // Some packages (Wrangler, for example) deliberately omit deep paths from exports
+    // while still publishing a public CLI file under bin/.
+    if (subpath) {
+      const deepEntry = path.resolve(directory, subpath);
+      try {
+        await access(deepEntry);
+        return deepEntry;
+      } catch {}
+    }
+  }
+  throw new Error(`Could not resolve adapter dependency ${specifier} from the installed package layout.`);
 }

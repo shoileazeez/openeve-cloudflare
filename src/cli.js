@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { build as buildBundle } from 'esbuild';
 import { parse as parseDotEnv } from 'dotenv';
-import { addDependency, isContainerEnvironment, runCommand, runCommandCapture, runEveBuild, runWrangler } from './lib/process.js';
+import { addDependency, isContainerEnvironment, resolveAdapterDependencyEntry, runCommand, runCommandCapture, runEveBuild, runWrangler } from './lib/process.js';
 import { findAgentEnvironmentReferences, formatEnvFile, readProjectEnvFiles, saveProjectEnvValues } from './lib/project-env.js';
 
 const parsed = parseArgs(process.argv.slice(2));
@@ -216,7 +216,7 @@ async function choosePostgresBackend(projectRoot, environment) {
 
   let hyperdriveId = previous.hyperdriveId;
   if (mode === 'hyperdrive' && !hyperdriveId) {
-    const wranglerEntry = path.join(adapterRoot, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+    const wranglerEntry = await resolveAdapterDependencyEntry(adapterRoot, 'wrangler/bin/wrangler.js');
     const workerName = inferWorkerName(projectRoot, manifest, {});
     const result = await runCommandCapture(process.execPath, [
       wranglerEntry, 'hyperdrive', 'create', `${workerName}-postgres`,
@@ -367,11 +367,11 @@ async function injectWorkflowWorldSelection(outputPath) {
   for (const name of chunks) {
     const file = path.join(chunkDirectory, name);
     const source = await readFile(file, 'utf8');
-    const localWorldSetup = `const workflowWorld = await Wi({
-\tdataDir: resolveLocalWorkflowWorldDataDirectory(process.cwd()),
-\trecoverActiveRuns: true
-});`;
-    if (!source.includes(localWorldSetup)) continue;
+    // Eve's Nitro bundle renames imported functions (for example `Wi` or `Da`), and the
+    // surrounding whitespace changes between releases. Match the semantic local-world setup
+    // rather than one minifier's exact formatting.
+    const localWorldSetup = /const workflowWorld = await [\w$]+\(\{\s*dataDir:\s*resolveLocalWorkflowWorldDataDirectory\(process\.cwd\(\)\),\s*recoverActiveRuns:\s*true\s*\}\);/;
+    if (!localWorldSetup.test(source)) continue;
     const injected = source.replace(localWorldSetup, 'const workflowWorld = createCloudflareWorkflowWorld();');
     await writeFile(file, `import { createWorld as createCloudflareWorkflowWorld } from "@hardeynuga/workflow-world";\n${injected}`);
     return;
@@ -379,13 +379,61 @@ async function injectWorkflowWorldSelection(outputPath) {
   throw new Error(`Could not find Eve's generated local Workflow World setup under ${chunkDirectory}; this eve build output is not supported yet.`);
 }
 
+async function patchEveBundledModulePathResolution(outputPath) {
+  const modulePathResolver = /function resolveCurrentModulePath\(\)\s*\{\s*return [^{}]*?resolveCurrentModulePathFromStack\(\);?\s*\}/u;
+  const sourceCheckoutRealm = /const CORE_HOST_REALM\s*=\s*import\.meta\.url\.endsWith\(`\.ts`\)\s*\?\s*`:src`\s*:\s*``;/u;
+  for (const directoryName of ['_libs', '_chunks']) {
+    const directory = path.join(outputPath, 'server', directoryName);
+    const files = (await readdir(directory).catch(() => [])).filter((name) => name.endsWith('.mjs'));
+    for (const name of files) {
+      const filename = path.join(directory, name);
+      let source = await readFile(filename, 'utf8');
+      const resolvedModulePath = modulePathResolver.test(source);
+      const resolvedCoreHostRealm = sourceCheckoutRealm.test(source);
+      const missingImportMetaUrl = /(?:[\w$]+\.)?fileURLToPath\(import\.meta\.url\)/u.test(source);
+      const missingImportMetaUrlBase = /new URL\([^\n]+,\s*import\.meta\.url\)/u.test(source);
+      if (resolvedCoreHostRealm) source = source.replace(sourceCheckoutRealm, 'const CORE_HOST_REALM = ``;');
+      if (resolvedModulePath) {
+        const replacement = `function resolveCurrentModulePath() {
+  if (typeof import.meta.filename === 'string' && isAbsolute(import.meta.filename)) return import.meta.filename;
+  if (typeof import.meta.url === 'string' && import.meta.url.startsWith('file:')) return fileURLToPath(import.meta.url);
+  const stackPath = resolveCurrentModulePathFromStack();
+  return isAbsolute(stackPath) ? stackPath : join('/', stackPath);
+}`;
+        source = source.replace(modulePathResolver, replacement);
+      }
+      if (missingImportMetaUrl) {
+        source = source.replace(/([\w$]+\.)?fileURLToPath\(import\.meta\.url\)/gu, (_match, namespace = '') => `(typeof import.meta.url === 'string' ? ${namespace}fileURLToPath(import.meta.url) : '/bundle/${name}')`);
+      }
+      if (missingImportMetaUrlBase) {
+        source = source.replace(/new URL\(([^\n]+),\s*import\.meta\.url\)/gu, (_match, url) => `new URL(${url}, typeof import.meta.url === 'string' ? import.meta.url : 'file:///bundle/${name}')`);
+      }
+      if (resolvedModulePath || resolvedCoreHostRealm || missingImportMetaUrl || missingImportMetaUrlBase) await writeFile(filename, source);
+    }
+  }
+}
+
 async function configureCloudflareWorkflowWorldOutput(outputPath, config) {
   const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const workflowWorldPackage = path.join(adapterRoot, 'packages', 'workflow-world');
-  if (!(await exists(path.join(workflowWorldPackage, 'dist', 'worker.js')))) {
-    throw new Error('The Cloudflare Workflow World package has no built dist/ output. Rebuild or reinstall openeve-cloudflare.');
+  let workflowWorldWorker;
+  try {
+    workflowWorldWorker = await resolveAdapterDependencyEntry(adapterRoot, '@hardeynuga/workflow-world/worker');
+  } catch {
+    throw new Error('Could not resolve @hardeynuga/workflow-world/worker. Reinstall openeve-cloudflare and its dependencies.');
   }
+  if (!(await exists(workflowWorldWorker))) {
+    throw new Error(`The Cloudflare Workflow World worker entry was not found at ${workflowWorldWorker}. Reinstall openeve-cloudflare and its dependencies.`);
+  }
+  const workflowWorldEntry = await resolveAdapterDependencyEntry(adapterRoot, '@hardeynuga/workflow-world');
+  const workflowWorldSchedules = await resolveAdapterDependencyEntry(adapterRoot, '@hardeynuga/workflow-world/schedules');
+  config.alias = {
+    ...(config.alias ?? {}),
+    '@hardeynuga/workflow-world': workflowWorldEntry,
+    '@hardeynuga/workflow-world/worker': workflowWorldWorker,
+    '@hardeynuga/workflow-world/schedules': workflowWorldSchedules,
+  };
   await injectWorkflowWorldSelection(outputPath);
+  await patchEveBundledModulePathResolution(outputPath);
   await configureQuickJsWorkflowExecutor(outputPath, adapterRoot);
 
   const workerEntry = path.join(outputPath, 'server', 'openeve-worker.mjs');
@@ -562,6 +610,14 @@ async function configureQuickJsWorkflowExecutor(outputPath, adapterRoot) {
   const assetsSource = await readFile(quickjsAssetsPath, 'utf8');
   const wasiVersion = assetsSource.match(/quickjsWasiVersion\s*=\s*["']([^"']+)["']/)?.[1];
   if (!wasiVersion) throw new Error('Could not determine the QuickJS WASI asset version.');
+  const digestSource = assetsSource.match(/export const quickjsAssetDigests\s*=\s*(\{[\s\S]*?\});/)?.[1];
+  if (!digestSource) throw new Error('Could not read QuickJS asset digests from the installed Workflow Core package.');
+  let quickjsAssetDigests;
+  try {
+    quickjsAssetDigests = JSON.parse(digestSource);
+  } catch {
+    throw new Error('The installed Workflow Core package has invalid QuickJS asset digests.');
+  }
   let quickjsWasiRoot;
   for (const store of stores) {
     const packageModules = await findPnpmPackage(store, `quickjs-wasi@${wasiVersion}`);
@@ -576,7 +632,9 @@ async function configureQuickJsWorkflowExecutor(outputPath, adapterRoot) {
   await mkdir(quickjsOutput, { recursive: true });
   const assetsTemplate = await readFile(path.join(adapterRoot, 'src', 'runtime', 'quickjs-assets-worker.js'), 'utf8');
   const assetsAlias = path.join(quickjsOutput, 'quickjs-assets.generated.js');
-  await writeFile(assetsAlias, assetsTemplate.replace('__QUICKJS_WASI_VERSION__', wasiVersion));
+  await writeFile(assetsAlias, assetsTemplate
+    .replace('__QUICKJS_WASI_VERSION__', wasiVersion)
+    .replace('__QUICKJS_ASSET_DIGESTS__', JSON.stringify(quickjsAssetDigests)));
   const wasmFiles = [
     ['quickjs.wasm', 'quickjsWasm.wasm'],
     ['extensions/encoding/encoding.so', 'encodingSo.wasm'],
@@ -647,7 +705,23 @@ async function configureQuickJsWorkflowExecutor(outputPath, adapterRoot) {
     }
   }
   if (!quickJsStub) throw new Error(`Could not find Eve's unsupported QuickJS stub in ${quickjsOutput}.`);
-  await writeFile(quickJsStub, "export { runWorkflowWithQuickJS as e } from './quickjs-entrypoint.mjs';\n");
+  const stubName = path.basename(quickJsStub);
+  const escapedStubName = stubName.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const stubImports = new Map();
+  for (const name of quickJsLibs) {
+    if (name === stubName) continue;
+    const source = await readFile(path.join(quickjsOutput, name), 'utf8');
+    const pattern = new RegExp(`(?:import|export)\\s*\\{([^}]+)\\}\\s*from\\s*["']\\./${escapedStubName}["']`, 'gu');
+    for (const statement of source.matchAll(pattern)) {
+      for (const specifier of statement[1].split(',')) {
+        const [importedName, localName = importedName] = specifier.trim().split(/\s+as\s+/u);
+        if (/^[$\w]+$/u.test(importedName) && /^[$\w]+$/u.test(localName)) stubImports.set(importedName, localName);
+      }
+    }
+  }
+  if (!stubImports.size) throw new Error(`Could not find Eve's QuickJS stub exports referenced by generated modules in ${quickjsOutput}.`);
+  const shimExports = [...stubImports].map(([importedName, localName]) => `${localName} as ${importedName}`).join(', ');
+  await writeFile(quickJsStub, `export { ${shimExports} } from './quickjs-entrypoint.mjs';\n`);
 }
 
 async function doctor() {
@@ -982,7 +1056,7 @@ async function ensureGeneratedR2Buckets(adapterRoot, configPath) {
   const config = JSON.parse(await readFile(configPath, 'utf8'));
   const requiredNames = [...new Set((config.r2_buckets ?? []).map(({ bucket_name }) => bucket_name).filter(Boolean))];
   if (requiredNames.length === 0) return;
-  const wrangler = path.join(adapterRoot, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+  const wrangler = await resolveAdapterDependencyEntry(adapterRoot, 'wrangler/bin/wrangler.js');
   const options = { cwd: root, env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' } };
   const listed = await runCommandCapture(process.execPath, [wrangler, 'r2', 'bucket', 'list'], options);
   if (listed.code !== 0) throw new Error('Could not list Cloudflare R2 buckets required for this Worker. Check Cloudflare login and R2 permissions.');

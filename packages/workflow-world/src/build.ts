@@ -171,7 +171,7 @@ function workersPlugin(outDir: string): esbuild.Plugin {
 export const quickjsWasiVersion = ${JSON.stringify(assets.quickjsWasiVersion)};
 export const quickjsWasm = m0;
 export const quickjsExtensions = [${extensions.join(', ')}];
-(globalThis[Symbol.for('@workflow/core//quickjsCompiledAssets/v1')] ??= {}).promise = Promise.resolve({ wasm: quickjsWasm, extensions: quickjsExtensions });
+(globalThis[Symbol.for('@workflow/core//quickjsCompiledAssets@${assets.quickjsWasiVersion}/v1')] ??= {}).promise = Promise.resolve({ wasm: quickjsWasm, extensions: quickjsExtensions });
 `,
         };
       });
